@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>しりとり</title>
+<style>
+:root{--bg:#fff8e1;--ink:#3b2f2f;--main:#ff8f3f;--main-d:#e0731f;--sub:#3f8cff;--ok:#2eaa5a;--ng:#e5484d;--line:#f1e3b8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic","Meiryo",sans-serif;font-size:18px;line-height:1.5}
+#app{max-width:640px;margin:0 auto;padding:12px;min-height:100vh}
+h1{margin:8px 0 4px;text-align:center;font-size:2.2rem;color:var(--main-d);letter-spacing:.1em}
+.lead{text-align:center;margin:0 0 12px}
+.card{background:#fff;border-radius:20px;padding:16px;box-shadow:0 3px 0 rgba(0,0,0,.08);margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:1.1rem}
+.grades{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+button{font:inherit;cursor:pointer;border:none;border-radius:14px;padding:10px 14px;color:#fff;background:var(--main);box-shadow:0 3px 0 var(--main-d);touch-action:manipulation}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--main-d)}
+button:disabled{background:#cfcfcf;box-shadow:0 3px 0 #aaa;cursor:not-allowed}
+.grade{background:#fff;color:var(--ink);border:3px solid var(--line);box-shadow:none;font-size:1.2rem;padding:12px 4px}
+.grade.sel{background:var(--sub);border-color:var(--sub);color:#fff}
+.big{display:block;width:100%;font-size:1.5rem;padding:14px;margin-top:4px}
+.sub{background:#fff;color:var(--ink);border:3px solid var(--line);box-shadow:none}
+.blue{background:var(--sub);box-shadow:0 3px 0 #2569cc}
+.best{text-align:center;font-size:1.1rem;margin:10px 0 0}
+.best b{color:var(--main-d);font-size:1.5rem}
+.link{display:block;text-align:center;margin-top:10px;color:var(--sub);font-size:1rem}
+.rules{margin:0;padding-left:1.2em;font-size:.95rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:1rem}
+.pill{background:#fff;border-radius:999px;padding:4px 12px;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+.pill b{font-size:1.3rem;color:var(--main-d)}
+#log{background:#fff;border-radius:20px;padding:12px;height:38vh;min-height:200px;overflow-y:auto;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.row{display:flex;margin:6px 0}
+.row.me{justify-content:flex-end}
+.bubble{max-width:80%;padding:8px 14px;border-radius:18px;font-size:1.4rem;letter-spacing:.05em}
+.cpu .bubble{background:#e3efff;border-bottom-left-radius:4px}
+.me .bubble{background:#ffe6cf;border-bottom-right-radius:4px}
+.who{display:block;font-size:.7rem;letter-spacing:0;opacity:.7}
+.bubble .last{color:var(--ng);font-weight:bold;font-size:1.15em}
+.need{text-align:center;margin:10px 0 6px;font-size:1.1rem}
+.need .ch{display:inline-block;min-width:2.2em;background:var(--ng);color:#fff;border-radius:12px;font-size:1.8rem;padding:0 8px;margin:0 4px}
+#hints{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:8px;margin-bottom:6px}
+.hintcard{background:#fffbe0;color:var(--ink);border:3px dashed #f0b429;box-shadow:none;font-size:1.3rem;padding:8px 16px}
+.inputrow{display:flex;gap:8px}
+#word{flex:1;min-width:0;font:inherit;font-size:1.4rem;padding:10px 12px;border:3px solid var(--line);border-radius:14px}
+#word:focus{outline:none;border-color:var(--sub)}
+#msg{min-height:1.6em;margin:6px 0;text-align:center;color:var(--ng);font-weight:bold;font-size:1rem}
+.btns{display:flex;gap:8px}
+.btns button{flex:1}
+.result{text-align:center}
+.result .face{font-size:3.2rem;margin:0}
+.result .num{font-size:3rem;color:var(--main-d);font-weight:bold;margin:0}
+.result .newrec{color:var(--ng);font-weight:bold;font-size:1.3rem}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- スタート画面 -->
+  <section id="screen-start">
+    <h1>しりとり</h1>
+    <p class="lead">CPUと しりとりを しよう！</p>
+    <div class="card">
+      <h2>がくねんを えらんでね</h2>
+      <div class="grades" id="grades"></div>
+      <p class="best" id="bestline"></p>
+    </div>
+    <div class="card">
+      <h2>ルール</h2>
+      <ul class="rules">
+        <li>ひらがなで ことばを いれよう</li>
+        <li>「ん」で おわる ことばを いうと まけ</li>
+        <li>おなじ ことばは 2かい つかえないよ</li>
+        <li>ヒントは 1ゲームで 3かいまで</li>
+      </ul>
+    </div>
+    <button class="big" id="startBtn">スタート！</button>
+    <a class="link" id="portal1" href="../">まとめサイトに もどる</a>
+  </section>
+
+  <!-- ゲーム画面 -->
+  <section id="screen-game" hidden>
+    <div class="top">
+      <span class="pill" id="gradeLabel"></span>
+      <span class="pill">つづいた数 <b id="score">0</b></span>
+      <span class="pill">ヒント <b id="hintLeft">3</b></span>
+    </div>
+    <div id="log" aria-live="polite"></div>
+    <p class="need" id="need"></p>
+    <div id="hints"></div>
+    <div class="inputrow">
+      <input id="word" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ひらがなで いれてね">
+      <button id="answerBtn" class="blue">こたえる</button>
+    </div>
+    <p id="msg"></p>
+    <div class="btns">
+      <button id="hintBtn" class="sub">ヒント</button>
+      <button id="giveBtn" class="sub">ぎぶあっぷ</button>
+    </div>
+  </section>
+
+  <!-- 結果画面 -->
+  <section id="screen-result" hidden>
+    <div class="card result">
+      <p class="face" id="rFace"></p>
+      <h2 id="rTitle"></h2>
+      <p>つづいた数</p>
+      <p class="num"><span id="rScore">0</span> かい</p>
+      <p class="newrec" id="rNew" hidden>しんきろく！すごい！</p>
+      <p id="rBest"></p>
+      <p id="rReason"></p>
+    </div>
+    <button class="big" id="againBtn">もういちど あそぶ</button>
+    <button class="big sub" id="backBtn">がくねんを えらびなおす</button>
+    <a class="link" id="portal2" href="../">まとめサイトに もどる</a>
+  </section>
+
+</div>
+
+<!-- ことばリスト（ここに ことばを ふやせます） -->
+<script>
+// レベル1 = 1・2年 / レベル2 = 3・4年 / レベル3 = 5・6年
+var W1 = `
+あめ あり あさ あお あか あひる あたま あし あくび あいす あじ あした あそび あまど あんこ あんぱん
+いぬ いす いし いか いえ いちご いるか いのしし いも いと いけ いちば
+うし うま うみ うた うさぎ うどん うめ うろこ うきわ うで うんどう うちわ
+えび えほん えのぐ えさ えき えだ えんぴつ えがお えいが
+おに おかし おもち おにぎり おふろ おりがみ おちば おとな おてら おじいさん おもちゃ おかね おやつ おとうと
+かめ かに かさ かお かみ かぎ かばん かえる からす かぼちゃ かもめ かたつむり かいだん かぜ かいもの かぶとむし
+きつね きのこ きりん きく きた きって きもの きゅうり きんぎょ きしゃ きいろ きもち
+くつ くま くり くも くじら くるま くすり くだもの くらげ くさ くうき くちばし
+けむし けしごむ けいと けさ けんだま けーき けむり
+こい こま こけ こども こおり こたつ こうえん ことり こおろぎ こうもり こむぎ
+さる さかな さくら さいふ さしみ さんぽ さつまいも さかだち
+しか しま しお しりとり しんぶん しいたけ しまうま しゃしん しーそー
+すし すいか すず すな すべりだい すいえい すずめ すき
+せみ せんろ せなか せっけん せんせい せかい せんぷうき
+そら そば そり そうじ そうめん
+たこ たい たけ たまご たぬき たいこ たから たんぽぽ たいよう たいそう たて たんす たいやき
+ちず ちくわ ちょう ちかてつ ちきゅう ちからもち ちゃわん ちーず
+つき つくえ つばめ つめ つる つくし つみき つなひき つえ
+てがみ てんぷら てれび てぶくろ てつぼう てんき てあらい てんとうむし
+とり とら とけい とまと とんぼ とうふ とびばこ ともだち とんかつ とかげ
+なす なし なみ なつ なべ なまえ なわとび なまこ なると なかま
+にじ にく にわ にんじん にわとり にもつ にほん
+ぬいぐるみ ぬの ぬりえ ぬま
+ねこ ねずみ ねぎ ねだん ねっこ ねんど ねぼう
+のり のこぎり のはら のみもの のやま
+はな はし はた はさみ はくちょう はみがき はっぱ はちみつ はたけ はんかち はぶらし
+ひと ひる ひこうき ひまわり ひよこ ひつじ ひみつ ひかり ひなた
+ふね ふくろ ふうせん ふとん ふで ふじさん ふうりん ふみきり
+へび へや へちま へそ へいたい へりこぷたー
+ほし ほん ほたる ほうき ほっきょく ほうせき ほけん
+まど まめ まくら まつり まんが まんなか まいにち まぐろ まつぼっくり
+みみ みず みかん みち みどり みそしる みかづき みなと みずうみ
+むし むぎ むかで むらさき むね むぎちゃ
+めがね めだか めろん めいろ めだま めもり
+もも もち もり もぐら もみじ もちつき もんだい
+やま やぎ やおや やかん やきいも やさい やくそく やきにく
+ゆき ゆめ ゆび ゆかた ゆうひ ゆりかご ゆうえんち ゆげ
+よる ようちえん ようふく よこ よつば よなか
+らくだ らっぱ らめん らいおん らんどせる
+りす りんご りぼん りか りょうり りくじょう
+るすばん るーる るびー
+れもん れいぞうこ れんこん れんが れんげ
+ろば ろうそく ろけっと ろくおん ろぼっと ろうか
+わに わし わた わかめ わらい わなげ わたあめ わいしゃつ
+がっこう がいこく がま がちょう がいとう がっき
+ぎんこう ぎゅうにゅう ぎんなん ぎょうざ ぎたー
+ぐんて ぐみ ぐらうんど
+げた げんかん げつようび げーむ
+ごはん ごみ ごりら ごま ごぼう ごーる
+ざる ざっし ざりがに ざぶとん
+じてんしゃ じしん じどうしゃ じめん じゃがいも
+ずかん ずぼん ずがこうさく ずつき
+ぜんまい ぜりー
+ぞう ぞうり ぞうきん
+だいこん だるま だんご だんす だんごむし だいどころ
+でんしゃ でんわ でんき でんせん でんち
+どんぐり どうぶつ どあ どろ どようび どーなつ
+ばら ばす ばなな ばった ばけつ ばね
+びん びょういん びわ びーだま びーる
+ぶた ぶどう ぶらんこ ぶんぼうぐ
+べんとう べんち べる べっど
+ぼうし ぼーる ぼたん ぼうえんきょう
+ぱん ぱんだ ぱじゃま ぱすた
+ぴあの ぴざ
+ぷりん ぷーる ぷらもでる
+ぺんぎん ぺん ぺっと
+ぽんぷ ぽすと ぽんかん ぽけっと
+`.split(/\s+/).filter(Boolean);
+
+var W2 = `
+あじさい あんぜん あさがお あまがえる いなずま いんしょう うちゅう うんてい えんそく えいよう
+おもいで おんがく おおかみ おしいれ かいがら かんさつ かがくしゃ きかんしゃ きょうしつ きゅうしょく
+くすりばこ くりすます けんこう げんき こうちょう こんちゅう さいばん さんすう しんかんせん しょくぶつ
+じゅぎょう すいどう すいぞくかん せいかつ せんたく たいふう たんじょうび ちきゅうぎ ちゅうしゃじょう
+つりばし てんらんかい でんしんばしら とうだい としょかん どうろ ないしょ なかよし にじいろ にんぎょう
+ぬりぐすり ねんがじょう のうさぎょう はくぶつかん はんたい ひこうじょう ひょうほん ふくしゅう ふんすい
+へいわ ほうそう ほんだな まんげつ みなみ みらい むしめがね めいじん もくば やくそう ゆうびんきょく
+ようすい りんどう れきし ろうどう わすれもの ぎょうれつ ぐうぜん げんかい ごうかく ざせき
+ずこう ぜんいん だいじ でんぽう どうわ ばいてん びじゅつかん ぶんしょう べんきょう ぼうけん ぽすたー
+`.split(/\s+/).filter(Boolean);
+
+var W3 = `
+あんしん いんりょく うんが えいきゅう おんだんか かんきょう きしょう くうこう げんいん こうえんかい
+さんそ しぜん しょうぼうしょ すいそ せいじ そうぞう ちょうせん ていでん てんびん どうぐ ないかく
+にっき のうぎょう はくしゃ ひじょうぐち ふくざつ ぶんかさい ほうこく ぼうさい まんぞく みんしゅ
+むかしばなし めんせき やくわり ゆうがた ようりょく れんしゅう ろんぶん わしょく ぎもん ぐたいてき
+げいじゅつ こくさい ざいりょう じんこう ずのう ぜんたい そんざい だいひょう ちいき つうがく
+でんたく とうひょう ねんりょう ばんぐみ ひげき ぶたい へんか ぼしゅう
+`.split(/\s+/).filter(Boolean);
+</script>
+
+<script>
+(function(){
+'use strict';
+
+var PORTAL_URL = '../';          // まとめサイトのURLに書きかえてね
+var MAX_HINTS = 3;               // ヒントは1ゲーム3回まで
+var KEY = 'kokugo_shiritori_v1'; // きろくの保存名
+
+/* ---------- ことば辞書 ---------- */
+var LEVEL = {};
+[W1, W2, W3].forEach(function(arr, i){
+  arr.forEach(function(w){ if(!(w in LEVEL)) LEVEL[w] = i + 1; });
+});
+var BYHEAD = {};
+Object.keys(LEVEL).forEach(function(w){
+  (BYHEAD[w.charAt(0)] = BYHEAD[w.charAt(0)] || []).push(w);
+});
+
+var SMALL = {'ゃ':'や','ゅ':'ゆ','ょ':'よ','ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お','っ':'つ','ゎ':'わ'};
+function lastIdx(w){ var i = w.length - 1; while(i > 0 && w.charAt(i) === 'ー') i--; return i; }
+function lastKana(w){ var c = w.charAt(lastIdx(w)); return SMALL[c] || c; }
+function endsN(w){ return lastKana(w) === 'ん'; }
+function toHira(s){
+  return s.replace(/[\u30a1-\u30f6]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0x60); });
+}
+function maxLevel(g){ return g <= 2 ? 1 : (g <= 4 ? 2 : 3); }
+function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+function shuffle(a){
+  a = a.slice();
+  for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+
+/* 使えることば（まだ使っていない・レベルOK・「ん」で終わらない） */
+function options(head, used, lv){
+  return (BYHEAD[head] || []).filter(function(w){
+    return !used[w] && LEVEL[w] <= lv && !endsN(w);
+  });
+}
+function followCount(w, used, lv){
+  var u = {}; for(var k in used) u[k] = true; u[w] = true;
+  return options(lastKana(w), u, lv).length;
+}
+
+function cpuPick(head, used, grade){
+  var lv = maxLevel(grade);
+  var c = options(head, used, lv);
+  if(!c.length) c = options(head, used, 3);
+  if(!c.length) return null;
+  var safe = c.filter(function(w){ return followCount(w, used, 3) > 0; });
+  if(safe.length) c = safe;
+  if(grade >= 5){
+    // 高学年は、つぎの人が こまる ことばを えらびやすい
+    c = c.map(function(w){ return {w:w, n:followCount(w, used, lv)}; })
+         .sort(function(a, b){ return a.n - b.n; })
+         .slice(0, Math.max(1, Math.ceil(c.length * 0.4)))
+         .map(function(o){ return o.w; });
+  }
+  return pick(c);
+}
+
+function firstWord(grade){
+  var lv = maxLevel(grade);
+  var all = Object.keys(LEVEL).filter(function(w){
+    return LEVEL[w] <= lv && !endsN(w) && followCount(w, {}, lv) >= 3;
+  });
+  return pick(all);
+}
+
+/* ---------- きろく ---------- */
+var data = {best:{}, last:3};
+try{
+  var d = JSON.parse(localStorage.getItem(KEY));
+  if(d && typeof d === 'object'){ data.best = d.best || {}; data.last = d.last || 3; }
+}catch(e){}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){} }
+
+/* ---------- 画面 ---------- */
+function $(id){ return document.getElementById(id); }
+function show(id){
+  ['screen-start','screen-game','screen-result'].forEach(function(s){ $(s).hidden = (s !== id); });
+  window.scrollTo(0, 0);
+}
+$('portal1').href = PORTAL_URL;
+$('portal2').href = PORTAL_URL;
+
+var grade = data.last;
+var st = null;
+
+function renderGrades(){
+  var box = $('grades');
+  box.innerHTML = '';
+  for(var g = 1; g <= 6; g++){
+    (function(g){
+      var b = document.createElement('button');
+      b.className = 'grade' + (g === grade ? ' sel' : '');
+      b.textContent = g + 'ねん';
+      b.onclick = function(){ grade = g; renderGrades(); };
+      box.appendChild(b);
+    })(g);
+  }
+  var best = data.best[grade] || 0;
+  $('bestline').innerHTML = '';
+  $('bestline').appendChild(document.createTextNode(grade + 'ねんの ベスト：'));
+  var bb = document.createElement('b'); bb.textContent = best; $('bestline').appendChild(bb);
+  $('bestline').appendChild(document.createTextNode(' かい'));
+}
+
+function msg(t){ $('msg').textContent = t || ''; }
+
+function bubble(item){
+  var row = document.createElement('div');
+  row.className = 'row ' + (item.who === 'cpu' ? 'cpu' : 'me');
+  var b = document.createElement('div');
+  b.className = 'bubble';
+  var who = document.createElement('span');
+  who.className = 'who';
+  who.textContent = item.who === 'cpu' ? 'CPU' : 'きみ';
+  b.appendChild(who);
+  var w = item.word, i = lastIdx(w);
+  b.appendChild(document.createTextNode(w.slice(0, i)));
+  var l = document.createElement('span'); l.className = 'last'; l.textContent = w.charAt(i);
+  b.appendChild(l);
+  b.appendChild(document.createTextNode(w.slice(i + 1)));
+  row.appendChild(b);
+  return row;
+}
+function renderLog(){
+  var log = $('log');
+  log.innerHTML = '';
+  st.history.forEach(function(it){ log.appendChild(bubble(it)); });
+  log.scrollTop = log.scrollHeight;
+}
+function renderNeed(){
+  var n = $('need');
+  n.innerHTML = '';
+  if(st.over) return;
+  n.appendChild(document.createTextNode('つぎは '));
+  var c = document.createElement('span'); c.className = 'ch'; c.textContent = st.need;
+  n.appendChild(c);
+  n.appendChild(document.createTextNode(' から！'));
+}
+function renderTop(){
+  $('gradeLabel').textContent = grade + 'ねん';
+  $('score').textContent = st.score;
+  $('hintLeft').textContent = st.hints;
+  $('hintBtn').disabled = st.over || st.busy || st.hints <= 0;
+  $('answerBtn').disabled = st.over || st.busy;
+  $('word').disabled = st.over || st.busy;
+}
+function renderAll(){
+  renderTop(); renderLog(); renderNeed();
+  if(!st.over && !st.busy){ try{ $('word').focus(); }catch(e){} }
+}
+
+function startGame(){
+  data.last = grade; save();
+  var w = firstWord(grade);
+  st = {used:{}, history:[], need:'', score:0, hints:MAX_HINTS, over:false, busy:false};
+  st.used[w] = true;
+  st.history.push({who:'cpu', word:w});
+  st.need = lastKana(w);
+  $('hints').innerHTML = '';
+  $('word').value = '';
+  msg('');
+  show('screen-game');
+  renderAll();
+}
+
+function endGame(reason){
+  st.over = true; st.busy = false;
+  renderTop(); renderNeed();
+  var prevBest = data.best[grade] || 0;
+  var isNew = st.score > prevBest;
+  if(isNew){ data.best[grade] = st.score; save(); }
+  var face, title, why;
+  if(reason === 'n'){ face = '😵'; title = 'ざんねん！'; why = '「ん」で おわる ことばを いっちゃった！'; }
+  else if(reason === 'cpu'){ face = '🎉'; title = 'きみの かち！'; why = 'CPUが ことばを おもいつかなかったよ！'; }
+  else { face = '😊'; title = 'おつかれさま！'; why = 'また ちょうせんしてね。'; }
+  $('rFace').textContent = face;
+  $('rTitle').textContent = title;
+  $('rScore').textContent = st.score;
+  $('rNew').hidden = !(isNew && st.score > 0);
+  $('rBest').textContent = grade + 'ねんの ベスト： ' + (data.best[grade] || 0) + ' かい';
+  $('rReason').textContent = why;
+  setTimeout(function(){ show('screen-result'); }, reason === 'give' ? 0 : 1200);
+}
+
+function submit(raw){
+  if(!st || st.over || st.busy) return;
+  var w = toHira(String(raw).replace(/[\s\u3000]/g, ''));
+  if(!w){ msg('ことばを いれてね'); return; }
+  if(!/^[ぁ-ゖー]+$/.test(w)){ msg('ひらがなで いれてね'); return; }
+  if(w.charAt(0) !== st.need){ msg('「' + st.need + '」から はじまる ことばだよ'); return; }
+  if(st.used[w]){ msg('それは もう つかったよ'); return; }
+  if(!(w in LEVEL)){ msg('その ことばは しらないよ。ほかの ことばを いれてね'); return; }
+
+  msg('');
+  $('hints').innerHTML = '';
+  $('word').value = '';
+  st.used[w] = true;
+  st.history.push({who:'me', word:w});
+
+  if(endsN(w)){ renderLog(); endGame('n'); return; }
+
+  st.score++;
+  st.need = lastKana(w);
+  st.busy = true;
+  renderAll();
+
+  setTimeout(function(){
+    var cw = cpuPick(st.need, st.used, grade);
+    if(!cw){ st.busy = false; endGame('cpu'); return; }
+    st.used[cw] = true;
+    st.history.push({who:'cpu', word:cw});
+    st.need = lastKana(cw);
+    st.busy = false;
+    renderAll();
+  }, 700);
+}
+
+function useHint(){
+  if(!st || st.over || st.busy || st.hints <= 0) return;
+  var lv = maxLevel(grade);
+  var c = options(st.need, st.used, lv);
+  if(!c.length) c = options(st.need, st.used, 3);
+  if(!c.length){ msg('もう ことばが ないみたい…「ぎぶあっぷ」も できるよ'); return; }
+  st.hints--;
+  var box = $('hints');
+  box.innerHTML = '';
+  shuffle(c).slice(0, 3).forEach(function(w){
+    var b = document.createElement('button');
+    b.className = 'hintcard';
+    b.textContent = w;
+    b.onclick = function(){ submit(w); };
+    box.appendChild(b);
+  });
+  msg('');
+  renderTop();
+}
+
+/* ---------- ボタン ---------- */
+$('startBtn').onclick = startGame;
+$('answerBtn').onclick = function(){ submit($('word').value); };
+$('word').addEventListener('keydown', function(e){
+  if(e.key === 'Enter' && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); submit($('word').value); }
+});
+$('hintBtn').onclick = useHint;
+$('giveBtn').onclick = function(){ if(st && !st.over && !st.busy) endGame('give'); };
+$('againBtn').onclick = startGame;
+$('backBtn').onclick = function(){ renderGrades(); show('screen-start'); };
+
+renderGrades();
+})();
+</script>
+</body>
+</html>
