@@ -76,7 +76,6 @@ button:disabled{background:#cfcfcf;box-shadow:0 3px 0 #aaa;cursor:not-allowed}
       </ul>
     </div>
     <button class="big" id="startBtn">スタート！</button>
-    <a class="link" id="portal1" href="../">まとめサイトに もどる</a>
   </section>
 
   <!-- ゲーム画面 -->
@@ -113,7 +112,6 @@ button:disabled{background:#cfcfcf;box-shadow:0 3px 0 #aaa;cursor:not-allowed}
     </div>
     <button class="big" id="againBtn">もういちど あそぶ</button>
     <button class="big sub" id="backBtn">がくねんを えらびなおす</button>
-    <a class="link" id="portal2" href="../">まとめサイトに もどる</a>
   </section>
 
 </div>
@@ -461,8 +459,6 @@ function show(id){
   ['screen-start','screen-game','screen-result'].forEach(function(s){ $(s).hidden = (s !== id); });
   window.scrollTo(0, 0);
 }
-$('portal1').href = PORTAL_URL;
-$('portal2').href = PORTAL_URL;
 
 var grade = data.last;
 var st = null;
